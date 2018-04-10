@@ -1,30 +1,32 @@
-%global apiversion 0.8
+%global apiversion 0.12
 
 # build conversion tools
 %bcond_with convtools
+# build python3 bindings
+%bcond_with python
 
 Name: liborcus
-Version: 0.7.0
-Release: 6%{?dist}
+Version: 0.12.1
+Release: 2%{?dist}
 Summary: Standalone file import filter library for spreadsheet documents
 
 License: MPLv2.0
 URL: https://gitlab.com/orcus/orcus
-Source: http://kohei.us/files/orcus/src/%{name}-%{version}.tar.bz2
+Source0: http://kohei.us/files/orcus/src/%{name}-%{version}.tar.xz
 
 BuildRequires: boost-devel
-BuildRequires: chrpath
+BuildRequires: doxygen
 %if %{with convtools}
 BuildRequires: help2man
-BuildRequires: pkgconfig(libixion-0.8)
+BuildRequires: pkgconfig(libixion-0.12)
 %endif
-BuildRequires: pkgconfig(mdds)
+BuildRequires: pkgconfig(mdds-1.2)
+%if %{with python}
+BuildRequires: pkgconfig(python3)
+%endif
 BuildRequires: pkgconfig(zlib)
 
-Patch0: 0001-fix-invalid-memory-access-in-base64-functions.patch
-Patch1: 0001-coverity-54426-missing-break-in-switch-statement.patch
-Patch2: 0001-coverity-54448-Uninitialized-scalar-field.patch
-Patch3: 0001-do-not-let-main-throw.patch
+Patch0: 0001-Wtautological-compare-compare-against-the-other-para.patch
 
 %description
 %{name} is a standalone file import filter library for spreadsheet
@@ -57,11 +59,30 @@ Requires: %{name}%{?_isa} = %{version}-%{release}
 Helper tools for %{name} and converters of various file formats to HTML
 and text.
 
+%if %{with python}
+%package python3
+Summary: Python 3 bindings for %{name}
+Requires: %{name}%{?_isa} = %{version}-%{release}
+
+%description python3
+Python 3 bindings for %{name}.
+%endif
+
+%package doc
+Summary: API documentation for %{name}
+BuildArch: noarch
+
+%description doc
+API documentation for %{name}.
+
 %prep
 %autosetup -p1
 
 %if %{without convtools}
-%global condopts --disable-spreadsheet-model
+%global condopts %{?condopts} --disable-spreadsheet-model
+%endif
+%if %{without python}
+%global condopts %{?condopts} --disable-python
 %endif
 
 %build
@@ -73,26 +94,25 @@ sed -i \
     libtool
 make %{?_smp_mflags}
 
-%if %{with convtools}
-export LD_LIBRARY_PATH=`pwd`/src/liborcus/.libs:`pwd`/src/parser/.libs:`pwd`/src/spreadsheet/.libs${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
-help2man -N -n 'convert a CSV file' -o orcus-csv.1 ./src/.libs/orcus-csv
-help2man -N -n 'convert a Gnumeric file' -o orcus-gnumeric.1 ./src/.libs/orcus-gnumeric
-help2man -N -n 'convert an ODF spreadsheet' -o orcus-ods.1 ./src/.libs/orcus-ods
-help2man -N -n 'transform an XML file' -o orcus-xls-xml.1 ./src/.libs/orcus-xls-xml
-help2man -N -n 'convert a OpenXML spreadsheet' -o orcus-xlsx.1 ./src/.libs/orcus-xlsx
-help2man -N -n 'convert an XML file' -o orcus-xml.1 ./src/.libs/orcus-xml
-%endif
-
 %install
 make install DESTDIR=%{buildroot}
-rm -f %{buildroot}/%{_libdir}/*.la
-# because boost.m4 is total crap and adds RPATH unconditionally
-chrpath -d %{buildroot}/%{_libdir}/*.so
+rm -f %{buildroot}%{_libdir}/*.la %{buildroot}%{python3_sitearch}/*.la
 
 %if %{with convtools}
+# create and install man pages
+export LD_LIBRARY_PATH=%{buildroot}%{_libdir}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
+help2man -N -S '%{name} %{version}' -n 'convert a CSV file' -o orcus-csv.1 %{buildroot}/usr/bin/orcus-csv
+help2man -N -S '%{name} %{version}' -n 'convert a Gnumeric file' -o orcus-gnumeric.1 %{buildroot}/usr/bin/orcus-gnumeric
+help2man -N -S '%{name} %{version}' -n 'convert an ODF spreadsheet' -o orcus-ods.1 %{buildroot}/usr/bin/orcus-ods
+help2man -N -S '%{name} %{version}' -n 'transform an XML file' -o orcus-xls-xml.1 %{buildroot}/usr/bin/orcus-xls-xml
+help2man -N -S '%{name} %{version}' -n 'convert a OpenXML spreadsheet' -o orcus-xlsx.1 %{buildroot}/usr/bin/orcus-xlsx
+help2man -N -S '%{name} %{version}' -n 'convert an XML file' -o orcus-xml.1 %{buildroot}/usr/bin/orcus-xml
 install -m 0755 -d %{buildroot}/%{_mandir}/man1
 install -p -m 0644 orcus-*.1 %{buildroot}/%{_mandir}/man1
 %endif
+
+# build documentation
+make doc-doxygen
 
 %check
 export LD_LIBRARY_PATH=%{buildroot}%{_libdir}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
@@ -107,7 +127,8 @@ make check %{?_smp_mflags}
 %endif
 
 %files
-%doc AUTHORS COPYING README
+%doc AUTHORS CHANGELOG
+%license LICENSE
 %{_libdir}/%{name}-%{apiversion}.so.*
 %{_libdir}/%{name}-mso-%{apiversion}.so.*
 %{_libdir}/%{name}-parser-%{apiversion}.so.*
@@ -129,10 +150,13 @@ make check %{?_smp_mflags}
 %endif
 
 %files tools
+%{_bindir}/orcus-css-dump
 %{_bindir}/orcus-detect
+%{_bindir}/orcus-json
 %{_bindir}/orcus-mso-encryption
 %{_bindir}/orcus-xml-dump
 %{_bindir}/orcus-zip-dump
+%{_bindir}/orcus-yaml
 %if %{with convtools}
 %{_bindir}/orcus-csv
 %{_bindir}/orcus-gnumeric
@@ -148,7 +172,24 @@ make check %{?_smp_mflags}
 %{_mandir}/man1/orcus-xml.1*
 %endif
 
+%if %{with python}
+%files python3
+%{python3_sitearch}/_orcus.so
+%{python3_sitearch}/_orcus_json.so
+%{python3_sitelib}/orcus
+%endif
+
+%files doc
+%license LICENSE
+%doc doc/_doxygen/html
+
 %changelog
+* Fri Oct 20 2017 David Tardon <dtardon@redhat.com> - 0.12.1-2
+- Related: rhbz#1477101 fix problem found by coverity
+
+* Mon Sep 18 2017 David Tardon <dtardon@redhat.com> - 0.12.1-1
+- Resolves: rhbz#1477101 rebase to 0.12.1
+
 * Mon May 04 2015 David Tardon <dtardon@redhat.com> - 0.7.0-6
 - Related: rhbz#1207772 add some upstream fixes
 
