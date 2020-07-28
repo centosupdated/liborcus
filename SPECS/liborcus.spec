@@ -1,4 +1,4 @@
-%global apiversion 0.13
+%global apiversion 0.14
 
 # build conversion tools
 %bcond_with convtools
@@ -6,8 +6,8 @@
 %bcond_with python
 
 Name: liborcus
-Version: 0.13.4
-Release: 2%{?dist}
+Version: 0.14.1
+Release: 1%{?dist}
 Summary: Standalone file import filter library for spreadsheet documents
 
 License: MPLv2.0
@@ -19,13 +19,15 @@ BuildRequires: doxygen
 BuildRequires: gcc-c++
 %if %{with convtools}
 BuildRequires: help2man
-BuildRequires: pkgconfig(libixion-0.13)
+BuildRequires: pkgconfig(libixion-0.14)
 %endif
-BuildRequires: pkgconfig(mdds-1.2)
+BuildRequires: pkgconfig(mdds-1.4)
 %if %{with python}
 BuildRequires: pkgconfig(python3)
 %endif
 BuildRequires: pkgconfig(zlib)
+
+Patch0: liborcus-noexamples.patch
 
 %description
 %{name} is a standalone file import filter library for spreadsheet
@@ -184,6 +186,9 @@ make check %{?_smp_mflags}
 %doc doc/_doxygen/html
 
 %changelog
+* Fri Mar 13 2020 Caolán McNamara <caolanm@redhat.com> - 0.14.1-1
+- Related: rhbz#1796893 update to 0.14.1
+
 * Wed Jun 06 2018 David Tardon <dtardon@redhat.com> - 0.13.4-2
 - drop dependency on libixion
 
