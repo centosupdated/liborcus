@@ -1,4 +1,4 @@
-%global apiversion 0.14
+%global apiversion 0.15
 
 # build conversion tools
 %bcond_with convtools
@@ -6,8 +6,8 @@
 %bcond_with python
 
 Name: liborcus
-Version: 0.14.1
-Release: 1%{?dist}
+Version: 0.15.4
+Release: 2%{?dist}
 Summary: Standalone file import filter library for spreadsheet documents
 
 License: MPLv2.0
@@ -19,9 +19,9 @@ BuildRequires: doxygen
 BuildRequires: gcc-c++
 %if %{with convtools}
 BuildRequires: help2man
-BuildRequires: pkgconfig(libixion-0.14)
+BuildRequires: pkgconfig(libixion-0.15)
 %endif
-BuildRequires: pkgconfig(mdds-1.4)
+BuildRequires: pkgconfig(mdds-1.5)
 %if %{with python}
 BuildRequires: pkgconfig(python3)
 %endif
@@ -155,7 +155,6 @@ make check %{?_smp_mflags}
 %{_bindir}/orcus-detect
 %{_bindir}/orcus-json
 %{_bindir}/orcus-mso-encryption
-%{_bindir}/orcus-xml-dump
 %{_bindir}/orcus-zip-dump
 %{_bindir}/orcus-yaml
 %if %{with convtools}
@@ -186,6 +185,12 @@ make check %{?_smp_mflags}
 %doc doc/_doxygen/html
 
 %changelog
+* Sun Oct 25 2020 Caolán McNamara <caolanm@redhat.com> - 0.15.4-2
+- Related: rhbz#1881132 update to 0.15.4
+
+* Thu Oct 22 2020 Caolán McNamara <caolanm@redhat.com> - 0.15.4-1
+- Resolves: rhbz#1881132 update to 0.15.4
+
 * Fri Mar 13 2020 Caolán McNamara <caolanm@redhat.com> - 0.14.1-1
 - Related: rhbz#1796893 update to 0.14.1
 
